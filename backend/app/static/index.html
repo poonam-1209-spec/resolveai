@@ -1,0 +1,22 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>ResolveAI</title>
+<style>body{font:15px system-ui;max-width:760px;margin:24px auto;padding:0 16px;background:#f6f7fc;color:#1d2140}h1{color:#4f46e5}textarea{width:100%;box-sizing:border-box}button{background:#4f46e5;color:#fff;border:0;border-radius:6px;padding:8px 14px;margin:4px}article,section{background:#fff;padding:16px;border-radius:10px;margin:12px 0}pre{white-space:pre-wrap}</style>
+<h1>ResolveAI</h1><p>Intelligent Support. Faster Resolution.</p><p id="health"></p>
+<section><b>Policy documents</b> <input type="file" id="file" accept=".txt,.pdf"><button onclick="upload()">Upload</button><div id="docs"></div></section>
+<section><textarea id="q" rows="3">I was charged twice for my subscription, but I haven't received my refund.</textarea><button onclick="analyze()">Analyze</button></section>
+<div id="list"></div>
+<script>
+const $=id=>document.getElementById(id), el=(tag,text)=>Object.assign(document.createElement(tag),{textContent:text});
+async function call(url,opts){const r=await fetch(url,opts),d=await r.json().catch(()=>({}));if(!r.ok){alert(typeof d.detail==="string"?d.detail:"Request failed");throw Error()}return d}
+const post=(url,body)=>call(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+async function analyze(){await post("/api/tickets",{query:$("q").value});load()}
+async function upload(){const f=new FormData();if(!$("file").files[0])return;f.append("file",$("file").files[0]);await call("/api/documents",{method:"POST",body:f});load()}
+async function load(){
+ const h=await call("/api/health");$("health").textContent=h.llm_configured?"LLM configured":"DEMO MODE: no LLM configured";
+ $("docs").textContent=(await call("/api/documents")).map(d=>d.document).join(", ")||"Knowledge base is empty";
+ $("list").replaceChildren(...(await call("/api/tickets")).map(t=>{const a=t.analysis,c=el("article","");
+  c.append(el("b",`#${t.id} ${t.category} | ${t.priority} | ${t.status}`),el("p",t.query),el("p","Next step: "+a.classification.recommended_action),el("p","Escalation: "+(a.escalation_reasons.join("; ")||"none")),el("small",`AI-generated draft (${a.mode} mode). Sources: ${a.sources.map(s=>s.document).join(", ")||"none"}`));
+  const box=el("textarea","");box.rows=5;box.value=t.final_response||a.draft;c.append(box);
+  for(const d of ["approve","edit","reject","escalate","resolve"]){const b=el("button",d==="edit"?"save edit":d);b.onclick=async()=>{await post(`/api/tickets/${t.id}/review`,{decision:d,text:d==="edit"?box.value:""});load()};c.append(b)}
+  return c}))}
+load()
+</script>

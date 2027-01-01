@@ -1,0 +1,15 @@
+fastapi
+uvicorn
+sqlalchemy
+pydantic
+python-dotenv
+python-multipart
+pypdf
+numpy
+faiss-cpu
+langgraph
+langchain-groq
+langchain-text-splitters
+sentence-transformers
+pytest
+httpx
