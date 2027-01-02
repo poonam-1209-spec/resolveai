@@ -1,22 +1,216 @@
-<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>ResolveAI</title>
-<style>body{font:15px system-ui;max-width:760px;margin:24px auto;padding:0 16px;background:#f6f7fc;color:#1d2140}h1{color:#4f46e5}textarea{width:100%;box-sizing:border-box}button{background:#4f46e5;color:#fff;border:0;border-radius:6px;padding:8px 14px;margin:4px}article,section{background:#fff;padding:16px;border-radius:10px;margin:12px 0}pre{white-space:pre-wrap}</style>
-<h1>ResolveAI</h1><p>Intelligent Support. Faster Resolution.</p><p id="health"></p>
-<section><b>Policy documents</b> <input type="file" id="file" accept=".txt,.pdf"><button onclick="upload()">Upload</button><div id="docs"></div></section>
-<section><textarea id="q" rows="3">I was charged twice for my subscription, but I haven't received my refund.</textarea><button onclick="analyze()">Analyze</button></section>
-<div id="list"></div>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f5f7fb">
+<title>ResolveAI — Support operations</title>
+<style>
+:root{font:14px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:#17233d;background:#f5f7fb;font-synthesis:none;text-rendering:optimizeLegibility;--ink:#17233d;--muted:#748198;--line:#e4e9f1;--blue:#2456d7;--nav:#121c32;--green:#198267;--amber:#a96b12;--red:#bd4d4d}
+*{box-sizing:border-box}body{margin:0;min-height:100vh}button,input,textarea,select{font:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #91b6ff;outline-offset:2px}
+.app{min-height:100vh;display:grid;grid-template-columns:240px minmax(0,1fr)}.sidebar{background:var(--nav);color:#e8edf7;padding:24px 16px;display:flex;flex-direction:column;gap:32px}.brand{display:flex;align-items:center;gap:11px;padding:0 10px}.brand-mark{width:34px;height:34px;border-radius:11px;background:linear-gradient(145deg,#6992ff,#3158d4);display:grid;place-items:center;color:#fff;font-weight:800;font-size:17px}.brand strong{display:block;font-size:16px;letter-spacing:-.02em}.brand small{display:block;color:#9daac0;font-size:11px;margin-top:1px}.nav-label{margin:0 10px 8px;color:#8290a8;font-size:10px;font-weight:750;text-transform:uppercase;letter-spacing:.13em}.nav{display:grid;gap:5px}.nav button{display:flex;align-items:center;gap:12px;width:100%;text-align:left;color:#b9c3d4;background:transparent;border:0;border-radius:9px;padding:10px 12px;font-weight:600}.nav button:hover,.nav button.active{background:#202d49;color:white}.nav-icon{width:18px;text-align:center;font-size:16px}.side-footer{margin-top:auto;border-top:1px solid #28344c;padding:16px 10px 0;color:#9daac0;font-size:12px}.health-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#38c79a;margin-right:7px}.health-dot.bad{background:#e87878}
+.main{min-width:0}.topbar{height:70px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 clamp(20px,4vw,48px);position:sticky;top:0;z-index:5}.crumb{color:var(--muted);font-size:13px}.top-actions{display:flex;align-items:center;gap:10px}.avatar{width:34px;height:34px;border-radius:50%;background:#e9efff;color:#365cc2;display:grid;place-items:center;font-weight:750;font-size:12px}.top-label{font-size:12px;font-weight:650}.content{max-width:1440px;margin:0 auto;padding:32px clamp(20px,4vw,48px) 56px}.screen{display:none}.screen.active{display:block}.page-head{display:flex;align-items:flex-start;justify-content:space-between;gap:20px;margin-bottom:24px}.eyebrow{color:var(--blue);font-size:11px;font-weight:750;text-transform:uppercase;letter-spacing:.1em;margin:0 0 6px}.page-head h1{font-size:27px;line-height:1.2;letter-spacing:-.04em;margin:0;color:#17233d}.page-head p{margin:7px 0 0;color:var(--muted)}.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:1px solid transparent;border-radius:8px;padding:9px 13px;font-weight:650;transition:background .15s,border .15s}.btn-primary{background:var(--blue);color:#fff}.btn-primary:hover{background:#1947c3}.btn-secondary{background:#fff;border-color:#dbe2ed;color:#35445d}.btn-secondary:hover{background:#f7f9fc}.btn-quiet{background:transparent;color:#4c5a70}.btn-danger{background:#fff;color:var(--red);border-color:#f0d7d7}.btn-sm{padding:6px 9px;font-size:12px}
+.grid{display:grid;gap:16px}.stats{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:18px}.panel,.stat{background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 3px 12px #1c2d4d06}.stat{padding:17px 18px}.stat-label{color:var(--muted);font-size:12px;font-weight:600}.stat-value{margin-top:7px;color:#1c2b45;font-size:28px;line-height:1.1;font-weight:730;letter-spacing:-.04em}.stat-foot{margin-top:8px;color:#8893a6;font-size:11px}.stat-accent{display:flex;align-items:center;justify-content:space-between}.stat-icon{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:#eef2ff;color:var(--blue);font-size:15px}.dashboard-grid{grid-template-columns:minmax(0,1.55fr) minmax(270px,.85fr);align-items:start}.panel{padding:19px}.panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:15px}.panel-title{font-size:14px;font-weight:700;margin:0}.panel-subtitle{color:var(--muted);font-size:12px;margin:4px 0 0}.link-button{border:0;background:transparent;color:var(--blue);font-weight:650;padding:4px}.ticket-list{display:grid}.ticket-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:13px 0;border-top:1px solid #edf0f5}.ticket-row:first-child{border-top:0}.ticket-link{border:0;background:transparent;padding:0;text-align:left;color:inherit;min-width:0}.ticket-link strong{display:block;font-size:13px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ticket-link small{display:block;color:var(--muted);font-size:11px;margin-top:4px}.row-meta{display:flex;align-items:center;gap:7px}.badge{display:inline-flex;align-items:center;white-space:nowrap;border-radius:999px;padding:3px 8px;font-size:10px;font-weight:700;background:#eef1f6;color:#56647b}.badge.open{background:#fff4db;color:#98630c}.badge.escalated{background:#fff0ed;color:#b54c3f}.badge.approved,.badge.resolved{background:#e8f7f1;color:#197452}.badge.critical,.badge.high{background:#fff0ed;color:#b54c3f}.badge.medium{background:#fff5df;color:#98630c}.badge.low{background:#e9f7f1;color:#197452}.empty{padding:24px 12px;text-align:center;color:var(--muted);font-size:13px}.empty strong{display:block;color:#34445f;font-size:14px;margin-bottom:5px}
+.status-bars{display:grid;gap:14px}.status-line{display:grid;grid-template-columns:88px 1fr 30px;align-items:center;gap:9px;font-size:12px}.status-line .name{color:#59677c}.track{height:7px;background:#eef1f6;border-radius:20px;overflow:hidden}.fill{height:100%;background:#5c7be8;border-radius:20px;min-width:0}.fill.escalated{background:#de806e}.fill.approved,.fill.resolved{background:#48ad8c}.status-count{text-align:right;color:#5d6980;font-variant-numeric:tabular-nums}.kb-card{margin-top:16px}.kb-status{padding:12px;border-radius:9px;background:#f7f9fc;display:flex;gap:11px;align-items:center}.kb-icon{flex:0 0 34px;height:34px;border-radius:9px;background:#e9efff;display:grid;place-items:center;color:var(--blue);font-size:16px}.kb-status strong{display:block;font-size:12px}.kb-status span{color:var(--muted);font-size:11px}.upload-row{display:flex;gap:8px;align-items:center;margin-top:12px;flex-wrap:wrap}.upload-row input{min-width:0;flex:1;font-size:11px;color:#5b6880}.doc-list{display:grid;gap:8px;margin-top:11px}.doc-item{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:8px 0;border-top:1px solid #edf0f5;font-size:11px}.doc-item span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.notice{min-height:18px;margin:9px 0 0;font-size:11px;color:#4f6180}.notice.error{color:#b54c3f}
+.toolbar{display:flex;flex-wrap:wrap;gap:9px;align-items:center;margin-bottom:14px}.field{height:38px;border:1px solid #dfe5ee;border-radius:8px;padding:0 10px;background:white;color:#33415a;min-width:120px}.field.search{flex:1;min-width:190px}.table-wrap{overflow:auto}.ticket-table{width:100%;border-collapse:collapse;min-width:720px}.ticket-table th{text-align:left;color:#8590a3;font-size:10px;letter-spacing:.06em;text-transform:uppercase;font-weight:700;padding:10px 12px;border-bottom:1px solid var(--line)}.ticket-table td{padding:13px 12px;border-bottom:1px solid #edf0f5;font-size:12px;color:#44526a}.ticket-table tr:last-child td{border-bottom:0}.ticket-table tbody tr:hover{background:#fafbfe}.ticket-table .subject{max-width:460px}.subject button{max-width:100%;border:0;background:transparent;padding:0;color:#25344e;text-align:left;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.subject small{display:block;color:#8a95a7;font-weight:450;margin-top:4px}.pagination{display:flex;justify-content:space-between;align-items:center;padding-top:14px;border-top:1px solid #edf0f5;color:var(--muted);font-size:11px}.pagination div{display:flex;gap:6px}
+.back-button{border:0;background:transparent;color:#52617a;font-weight:650;padding:3px 0;margin-bottom:15px}.detail-layout{display:grid;grid-template-columns:minmax(0,1fr) 315px;gap:16px;align-items:start}.detail-main,.detail-side{display:grid;gap:15px}.ticket-title{font-size:22px;line-height:1.35;letter-spacing:-.025em;margin:5px 0 12px;color:#192842}.detail-meta{display:flex;flex-wrap:wrap;gap:8px;align-items:center;color:var(--muted);font-size:11px}.detail-meta .separator{color:#c3cad5}.section-heading{font-size:12px;font-weight:750;color:#35445e;margin:0 0 12px}.two-col{display:grid;grid-template-columns:1fr 1fr;gap:12px}.detail-field label{display:block;color:#7a869a;font-size:10px;font-weight:700;margin-bottom:5px}.detail-field select{width:100%;height:35px;border:1px solid #dfe5ee;border-radius:7px;padding:0 8px;background:#fff;color:#35445e}.draft{width:100%;min-height:154px;border:1px solid #dfe5ee;border-radius:8px;padding:11px;resize:vertical;color:#35445e;line-height:1.6}.action-row{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}.evidence{border:1px solid #e8edf4;border-radius:9px;padding:11px;margin-top:8px;background:#fbfcfe}.evidence-head{display:flex;justify-content:space-between;gap:8px;align-items:center}.evidence-head strong{font-size:11px;color:#34435e}.evidence p{font-size:11px;color:#65728a;margin:7px 0 0;line-height:1.55}.evidence-meta{font-size:10px;color:#8a95a7;white-space:nowrap}.risk-meter{display:flex;align-items:center;gap:10px}.risk-number{font-size:23px;font-weight:750;letter-spacing:-.03em}.risk-meter .track{flex:1}.risk-caption{font-size:10px;color:#8792a4}.reason{padding:8px 0;border-top:1px solid #edf0f5;color:#59677e;font-size:11px}.reason:first-of-type{margin-top:9px}.callout{border-radius:8px;padding:10px;font-size:11px;background:#f7f9fc;color:#52617a}.callout.warn{background:#fff6e8;color:#8d611b}.callout.danger{background:#fff0ed;color:#a3433d}.timeline{display:grid}.event{position:relative;padding:0 0 15px 19px;border-left:1px solid #dfe6f0;margin-left:5px}.event:last-child{border-left-color:transparent;padding-bottom:0}.event:before{content:"";position:absolute;left:-4px;top:3px;width:7px;height:7px;border-radius:50%;background:#7d96df}.event strong{display:block;font-size:11px;text-transform:capitalize;color:#34435c}.event small{display:block;color:#8b96a7;font-size:10px;margin-top:3px}.event p{font-size:10px;color:#68758a;margin:5px 0 0}.toast{position:fixed;right:24px;bottom:22px;z-index:20;max-width:min(420px,calc(100vw - 32px));padding:12px 16px;border-radius:9px;color:white;background:#203253;box-shadow:0 10px 35px #17233d33;font-size:12px;opacity:0;transform:translateY(8px);pointer-events:none;transition:opacity .2s,transform .2s}.toast.show{opacity:1;transform:translateY(0)}.toast.error{background:#9e3f40}
+@media(max-width:980px){.app{grid-template-columns:205px minmax(0,1fr)}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.dashboard-grid{grid-template-columns:1fr}.detail-layout{grid-template-columns:minmax(0,1fr) 280px}}
+@media(max-width:720px){.app{grid-template-columns:1fr}.sidebar{position:sticky;top:0;z-index:10;padding:10px 14px;display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:10px}.brand{padding:0}.brand-mark{width:31px;height:31px}.brand small,.nav-label,.side-footer{display:none}.nav{display:flex;gap:3px}.nav button{width:auto;padding:8px;font-size:11px}.nav-icon{display:none}.topbar{height:52px;padding:0 17px}.content{padding:24px 16px 42px}.page-head{align-items:flex-start}.page-head h1{font-size:23px}.detail-layout{grid-template-columns:1fr}.detail-side{grid-template-columns:1fr 1fr}.detail-side .panel:last-child{grid-column:1/-1}}
+@media(max-width:470px){.nav button{font-size:10px;padding:7px 6px}.stats{gap:9px}.stat{padding:13px}.stat-value{font-size:24px}.stat-icon{display:none}.detail-side{grid-template-columns:1fr}.detail-side .panel:last-child{grid-column:auto}.two-col{grid-template-columns:1fr 1fr}.page-head .btn{padding:8px;font-size:11px}}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand"><div class="brand-mark" aria-hidden="true">R</div><div><strong>ResolveAI</strong><small>Support operations</small></div></div>
+    <div>
+      <p class="nav-label">Workspace</p>
+      <nav class="nav" aria-label="Main navigation">
+        <button class="active" data-screen="dashboard"><span class="nav-icon" aria-hidden="true">▦</span>Dashboard</button>
+        <button data-screen="tickets"><span class="nav-icon" aria-hidden="true">▤</span>Tickets <span id="nav-count"></span></button>
+      </nav>
+    </div>
+    <div class="side-footer"><span id="health-dot" class="health-dot"></span><span id="health">Connecting…</span></div>
+  </aside>
+  <div class="main">
+    <div class="topbar"><div id="breadcrumb" class="crumb">Workspace <span aria-hidden="true">/</span> Dashboard</div><div class="top-actions"><span class="top-label">Human review workspace</span><div class="avatar" aria-label="ResolveAI workspace">RA</div></div></div>
+    <main class="content">
+      <section id="screen-dashboard" class="screen active" aria-labelledby="dashboard-title">
+        <div class="page-head"><div><p class="eyebrow">Overview</p><h1 id="dashboard-title">Good day. Here's your support pulse.</h1><p>Monitor incoming requests, review decisions, and policy coverage.</p></div><button class="btn btn-primary" id="new-ticket">＋ Analyze a ticket</button></div>
+        <div id="stats" class="grid stats" aria-live="polite"></div>
+        <div class="grid dashboard-grid">
+          <section class="panel">
+            <div class="panel-head"><div><h2 class="panel-title">Recent tickets</h2><p class="panel-subtitle">Latest analyses and items waiting for attention</p></div><button class="link-button" data-go="tickets">View all →</button></div>
+            <div id="recent-tickets" class="ticket-list"></div>
+          </section>
+          <div>
+            <section class="panel">
+              <div class="panel-head"><div><h2 class="panel-title">Ticket status</h2><p class="panel-subtitle">Current workload distribution</p></div></div>
+              <div id="status-bars" class="status-bars"></div>
+            </section>
+            <section class="panel kb-card">
+              <div class="panel-head"><div><h2 class="panel-title">Policy knowledge base</h2><p class="panel-subtitle">Ground responses in your policy documents</p></div></div>
+              <div id="kb-summary" class="kb-status"></div>
+              <div id="documents" class="doc-list"></div>
+              <div class="upload-row"><input type="file" id="file" accept=".txt,.pdf" aria-label="Choose a PDF or TXT policy"><button class="btn btn-secondary btn-sm" id="upload">Upload</button></div>
+              <p id="upload-notice" class="notice" role="status" aria-live="polite"></p>
+            </section>
+          </div>
+        </div>
+        <section class="panel" id="composer" style="margin-top:16px">
+          <div class="panel-head"><div><h2 class="panel-title">Analyze a customer ticket</h2><p class="panel-subtitle">Classify, find relevant policy evidence, and prepare a draft for human review.</p></div></div>
+          <textarea id="ticket-query" class="draft" rows="3" aria-label="Customer ticket text" placeholder="Paste or type the customer's message…">I was charged twice for my subscription, but I haven't received my refund.</textarea>
+          <div class="action-row"><button id="analyze" class="btn btn-primary">Analyze ticket</button><span id="analyze-notice" class="notice" role="status" aria-live="polite"></span></div>
+        </section>
+      </section>
+      <section id="screen-tickets" class="screen" aria-labelledby="tickets-title">
+        <div class="page-head"><div><p class="eyebrow">Workspace / Queue</p><h1 id="tickets-title">Ticket queue</h1><p>Search, filter, and open tickets to review AI analysis and take action.</p></div><button class="btn btn-primary" id="queue-new-ticket">＋ New analysis</button></div>
+        <section class="panel">
+          <div class="toolbar">
+            <input id="filter-search" class="field search" type="search" placeholder="Search customer messages…" aria-label="Search tickets">
+            <select id="filter-status" class="field" aria-label="Filter by status"><option value="">All statuses</option><option value="open">Open</option><option value="escalated">Escalated</option><option value="approved">Approved</option><option value="resolved">Resolved</option></select>
+            <select id="filter-priority" class="field" aria-label="Filter by priority"><option value="">All priorities</option><option>Critical</option><option>High</option><option>Medium</option><option>Low</option></select>
+            <select id="filter-category" class="field" aria-label="Filter by category"><option value="">All categories</option></select>
+            <button id="apply-filters" class="btn btn-secondary">Filter</button>
+          </div>
+          <div class="table-wrap">
+            <table class="ticket-table"><thead><tr><th>Ticket</th><th>Status</th><th>Priority</th><th>Category</th><th>Risk</th><th>Created</th></tr></thead><tbody id="ticket-rows"></tbody></table>
+          </div>
+          <div id="queue-empty" class="empty" hidden><strong>No tickets match these filters</strong>Try changing your search or filter selection.</div>
+          <div class="pagination"><span id="page-label">Loading tickets…</span><div><button id="prev-page" class="btn btn-secondary btn-sm">← Previous</button><button id="next-page" class="btn btn-secondary btn-sm">Next →</button></div></div>
+        </section>
+      </section>
+      <section id="screen-detail" class="screen" aria-labelledby="detail-subject">
+        <button id="back-to-queue" class="back-button">← Back to tickets</button>
+        <div id="ticket-detail-content"></div>
+      </section>
+    </main>
+  </div>
+</div>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
 <script>
-const $=id=>document.getElementById(id), el=(tag,text)=>Object.assign(document.createElement(tag),{textContent:text});
-async function call(url,opts){const r=await fetch(url,opts),d=await r.json().catch(()=>({}));if(!r.ok){alert(typeof d.detail==="string"?d.detail:"Request failed");throw Error()}return d}
+const $=id=>document.getElementById(id);
+const make=(tag,text,className)=>{const node=document.createElement(tag);if(text!==undefined&&text!==null)node.textContent=String(text);if(className)node.className=className;return node};
+const state={screen:"dashboard",ticketId:null,page:1,pageSize:8,total:0,filters:{},analytics:null};
+let toastTimer;
+
+async function call(url,options){
+  const response=await fetch(url,options);
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(typeof data.detail==="string"?data.detail:"The request could not be completed.");
+  return data;
+}
 const post=(url,body)=>call(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
-async function analyze(){await post("/api/tickets",{query:$("q").value});load()}
-async function upload(){const f=new FormData();if(!$("file").files[0])return;f.append("file",$("file").files[0]);await call("/api/documents",{method:"POST",body:f});load()}
-async function load(){
- const h=await call("/api/health");$("health").textContent=h.llm_configured?"LLM configured":"DEMO MODE: no LLM configured";
- $("docs").textContent=(await call("/api/documents")).map(d=>d.document).join(", ")||"Knowledge base is empty";
- $("list").replaceChildren(...(await call("/api/tickets")).map(t=>{const a=t.analysis,c=el("article","");
-  c.append(el("b",`#${t.id} ${t.category} | ${t.priority} | ${t.status}`),el("p",t.query),el("p","Next step: "+a.classification.recommended_action),el("p","Escalation: "+(a.escalation_reasons.join("; ")||"none")),el("small",`AI-generated draft (${a.mode} mode). Sources: ${a.sources.map(s=>s.document).join(", ")||"none"}`));
-  const box=el("textarea","");box.rows=5;box.value=t.final_response||a.draft;c.append(box);
-  for(const d of ["approve","edit","reject","escalate","resolve"]){const b=el("button",d==="edit"?"save edit":d);b.onclick=async()=>{await post(`/api/tickets/${t.id}/review`,{decision:d,text:d==="edit"?box.value:""});load()};c.append(b)}
-  return c}))}
-load()
+const patch=(url,body)=>call(url,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+function notify(message,isError=false){const node=$("toast");node.textContent=message;node.classList.toggle("error",isError);node.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>node.classList.remove("show"),3600)}
+function safeDate(value){if(!value)return"—";const date=new Date(value);return Number.isNaN(date.getTime())?"—":date.toLocaleString(undefined,{month:"short",day:"numeric",year:"numeric",hour:"numeric",minute:"2-digit"})}
+function badge(text){return make("span",text,`badge ${String(text||"").toLowerCase()}`)}
+function showScreen(name){
+  state.screen=name;
+  document.querySelectorAll(".screen").forEach(screen=>screen.classList.toggle("active",screen.id===`screen-${name}`));
+  document.querySelectorAll(".nav [data-screen]").forEach(button=>button.classList.toggle("active",button.dataset.screen===name||name==="detail"&&button.dataset.screen==="tickets"));
+  $("breadcrumb").textContent=name==="dashboard"?"Workspace / Dashboard":name==="tickets"?"Workspace / Ticket queue":`Workspace / Ticket #${state.ticketId}`;
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+function goToDetail(id){state.ticketId=id;showScreen("detail");loadTicketDetail(id).catch(error=>notify(error.message,true))}
+function navigateToComposer(){showScreen("dashboard");setTimeout(()=>$("ticket-query").focus(),50);$("composer").scrollIntoView({behavior:"smooth",block:"center"})}
+function renderStat(label,value,foot,icon){const card=make("div",null,"stat");const top=make("div",null,"stat-accent");const title=make("div",label,"stat-label");top.append(title,make("span",icon,"stat-icon"));card.append(top,make("div",value,"stat-value"),make("div",foot,"stat-foot"));return card}
+function renderRecent(ticket){
+  const row=make("div",null,"ticket-row"),link=make("button",null,"ticket-link"),title=make("strong",`#${ticket.id} · ${ticket.query}`),meta=make("small",`${ticket.category} · ${safeDate(ticket.created_at)}`),status=badge(ticket.status),priority=badge(ticket.priority);
+  link.type="button";link.append(title,meta);link.addEventListener("click",()=>goToDetail(ticket.id));const right=make("div",null,"row-meta");right.append(priority,status);row.append(link,right);return row;
+}
+function renderStatusBars(statuses){
+  const host=$("status-bars");host.replaceChildren();const entries=[["Open",statuses.open||0,"open"],["Escalated",statuses.escalated||0,"escalated"],["Approved",statuses.approved||0,"approved"],["Resolved",statuses.resolved||0,"resolved"]],max=Math.max(1,...entries.map(item=>item[1]));
+  entries.forEach(([label,count,key])=>{const row=make("div",null,"status-line"),bar=make("div",null,"track"),fill=make("div",null,`fill ${key}`);fill.style.width=`${count?Math.max(5,count/max*100):0}%`;bar.append(fill);row.append(make("span",label,"name"),bar,make("span",count,"status-count"));host.append(row)});
+}
+async function loadDashboard(){
+  const [health,analytics,documents,tickets]=await Promise.all([call("/api/health"),call("/api/analytics"),call("/api/documents"),call("/api/tickets?page=1&page_size=5")]);
+  state.analytics=analytics;
+  $("health").textContent=health.database==="ok"?(health.llm_configured?"Database healthy · Groq ready":"Database healthy · Rule-based mode"):"Database unavailable";
+  $("health-dot").classList.toggle("bad",health.database!=="ok");
+  $("nav-count").textContent=analytics.pending_reviews?String(analytics.pending_reviews):"";
+  const risk=analytics.risk_distribution||{},high=(risk.High||0)+(risk.Critical||0),status=analytics.status||{};
+  $("stats").replaceChildren(
+    renderStat("Total tickets",analytics.total_tickets||0,"All customer requests","▤"),
+    renderStat("Needs review",analytics.pending_reviews||0,"Open and escalated tickets","◷"),
+    renderStat("High-risk tickets",high,"High or critical risk","⚑"),
+    renderStat("Resolved",status.resolved||0,analytics.average_processing_time_ms==null?"Analysis time not measured":`Avg. analysis ${analytics.average_processing_time_ms} ms`,"✓")
+  );
+  renderStatusBars(status);
+  const recent=$("recent-tickets");recent.replaceChildren();
+  const items=tickets.items||[];
+  if(items.length)items.forEach(ticket=>recent.append(renderRecent(ticket)));
+  else recent.append(make("div","New tickets will appear here after analysis.","empty"));
+  const active=documents.filter(document=>document.status==="active"&&document.processing_status==="completed"),failed=documents.filter(document=>document.processing_status==="failed");
+  const kb=$("kb-summary");kb.replaceChildren(make("div",active.length?"▧":"＋","kb-icon"));
+  const kbText=make("div");kbText.append(make("strong",active.length?`${active.length} active policy document${active.length===1?"":"s"}`:failed.length?"No searchable policies yet":"Knowledge base is empty"),make("span",active.length?`${active.reduce((sum,item)=>sum+item.chunks,0)} searchable chunks · uploads are indexed for retrieval`:failed.length?`${failed.length} document${failed.length===1?"":"s"} need attention`:"Upload a TXT or PDF to ground ticket responses."));kb.append(kbText);
+  const docList=$("documents");docList.replaceChildren();
+  active.slice(0,4).forEach(document=>{const item=make("div",null,"doc-item");item.append(make("span",`${document.title} · v${document.version}`),make("span",`${document.chunks} chunks`));docList.append(item)});
+  failed.slice(0,2).forEach(document=>{const item=make("div",null,"doc-item");item.append(make("span",`${document.document} · ${document.processing_error||"Processing failed"}`),badge("failed"));docList.append(item)});
+}
+async function loadQueue(){
+  const params=new URLSearchParams({page:String(state.page),page_size:String(state.pageSize),sort_by:"created_at",sort_order:"desc"});
+  Object.entries(state.filters).forEach(([key,value])=>{if(value)params.set(key,value)});
+  const result=await call(`/api/tickets?${params}`);state.total=result.pagination.total;
+  const body=$("ticket-rows");body.replaceChildren();$("queue-empty").hidden=result.items.length!==0;
+  result.items.forEach(ticket=>{
+    const row=make("tr"),subject=make("td",null,"subject"),open=make("button",`#${ticket.id} · ${ticket.query}`),sub=make("small",`${ticket.analysis?.sources?.length||0} policy source${ticket.analysis?.sources?.length===1?"":"s"} · ${safeDate(ticket.created_at)}`),status=make("td"),priority=make("td"),category=make("td",ticket.category),risk=make("td"),created=make("td",new Date(ticket.created_at).toLocaleDateString());
+    open.type="button";open.addEventListener("click",()=>goToDetail(ticket.id));subject.append(open,sub);status.append(badge(ticket.status));priority.append(badge(ticket.priority));const score=ticket.analysis?.risk_assessment?.score;risk.textContent=score==null?"—":`${score}/100`;row.append(subject,status,priority,category,risk,created);body.append(row);
+  });
+  const totalPages=Math.max(1,result.pagination.total_pages);$("page-label").textContent=`${state.total?((state.page-1)*state.pageSize+1):0}–${Math.min(state.page*state.pageSize,state.total)} of ${state.total} tickets`;
+  $("prev-page").disabled=state.page<=1;$("next-page").disabled=state.page>=totalPages;
+  $("prev-page").classList.toggle("btn-secondary",state.page>1);$("next-page").classList.toggle("btn-secondary",state.page<totalPages);
+  if(!state.analytics){const analytics=await call("/api/analytics");state.analytics=analytics}
+  const categorySelect=$("filter-category"),chosen=categorySelect.value,categories=Object.keys(state.analytics.category||{}).sort();categorySelect.replaceChildren(make("option","All categories"));categorySelect.options[0].value="";categories.forEach(category=>{const option=make("option",category);option.value=category;categorySelect.append(option)});categorySelect.value=chosen;
+}
+function addDetailField(label,values,current,id){
+  const wrap=make("div",null,"detail-field"),fieldLabel=make("label",label);fieldLabel.htmlFor=id;wrap.append(fieldLabel);const select=make("select");select.id=id;select.setAttribute("aria-label",label);values.forEach(value=>{const option=make("option",value);option.value=value;select.append(option)});select.value=current;wrap.append(select);return wrap;
+}
+function renderEvidence(source){
+  const card=make("div",null,"evidence"),head=make("div",null,"evidence-head"),name=make("strong",`${source.document}${source.page_number?` · page ${source.page_number}`:""}`),score=make("span",`Relevance ${source.relevance_score??source.similarity??"—"}`,"evidence-meta");head.append(name,score);card.append(head,make("p",source.text));return card;
+}
+function renderDetail(ticket,audit){
+  const analysis=ticket.analysis||{},classification=analysis.classification||{},risk=analysis.risk_assessment||{},compliance=analysis.compliance||{},host=$("ticket-detail-content");host.replaceChildren();
+  const layout=make("div",null,"detail-layout"),main=make("div",null,"detail-main"),side=make("aside",null,"detail-side"),summary=make("section",null,"panel");
+  const top=make("div",null,"panel-head"),kicker=make("div");kicker.append(make("p",`Ticket #${ticket.id}`,"eyebrow"),make("div",ticket.category,"panel-subtitle"));top.append(kicker,badge(ticket.status));summary.append(top,make("h1",ticket.query,"ticket-title"));
+  const meta=make("div",null,"detail-meta");meta.append(badge(ticket.priority),make("span",`Created ${safeDate(ticket.created_at)}`),make("span","·"),make("span",`Sentiment: ${classification.sentiment||"Unavailable"}`),make("span","·"),make("span",`Urgency: ${classification.urgency||ticket.priority}`));summary.append(meta);
+  const fields=make("div",null,"two-col");fields.style.marginTop="18px";fields.append(addDetailField("Status",["open","escalated","approved","resolved"],ticket.status,"edit-status"),addDetailField("Priority",["Low","Medium","High","Critical"],ticket.priority,"edit-priority"));
+  const categoryWrap=make("div",null,"detail-field"),categoryLabel=make("label","Category");categoryWrap.style.gridColumn="1/-1";categoryLabel.htmlFor="edit-category";categoryWrap.append(categoryLabel);const categoryInput=make("input");categoryInput.id="edit-category";categoryInput.className="field";categoryInput.value=ticket.category;categoryInput.maxLength=80;categoryInput.style.width="100%";categoryWrap.append(categoryInput);fields.append(categoryWrap);
+  const saveMeta=make("button","Save ticket details","btn btn-secondary btn-sm");saveMeta.type="button";saveMeta.addEventListener("click",async()=>{try{const updated=await patch(`/api/tickets/${ticket.id}`,{status:$("edit-status").value,priority:$("edit-priority").value,category:$("edit-category").value.trim()});notify("Ticket details updated.");const events=await call(`/api/tickets/${ticket.id}/audit`);renderDetail(updated,events);refreshAfterChange()}catch(error){notify(error.message,true)}});fields.append(saveMeta);summary.append(fields);main.append(summary);
+  const draftPanel=make("section",null,"panel");draftPanel.append(make("h2","AI-assisted response","section-heading"));const mode=analysis.mode?`Draft mode · ${analysis.mode}`:"Generated draft";draftPanel.append(make("p",mode,"panel-subtitle"));if(analysis.escalation_reasons?.length){const callout=make("div",`Needs human attention · ${analysis.escalation_reasons.join("; ")}`,"callout warn");callout.style.margin="10px 0";draftPanel.append(callout)}
+  const draft=make("textarea");draft.id="ticket-draft";draft.className="draft";draft.value=ticket.final_response||analysis.draft||"";draft.setAttribute("aria-label","Editable response draft");draftPanel.append(draft);
+  const comments=make("textarea");comments.id="review-comments";comments.className="draft";comments.rows=2;comments.style.minHeight="64px";comments.style.marginTop="9px";comments.placeholder="Optional reviewer note";comments.setAttribute("aria-label","Reviewer comments");draftPanel.append(comments);
+  const actions=make("div",null,"action-row");
+  [["approve","Approve draft","btn btn-primary"],["edit","Save edited response","btn btn-secondary"],["reject","Reject","btn btn-danger"],["escalate","Escalate","btn btn-secondary"],["resolve","Resolve","btn btn-secondary"]].forEach(([decision,label,className])=>{const button=make("button",label,className);button.type="button";button.addEventListener("click",async()=>{try{await post(`/api/tickets/${ticket.id}/review`,{decision,text:decision==="edit"?draft.value:"",comments:comments.value});notify(`Ticket ${decision==="edit"?"response saved":decision+" action recorded"}.`);const [fresh,events]=await Promise.all([call(`/api/tickets/${ticket.id}`),call(`/api/tickets/${ticket.id}/audit`)]);renderDetail(fresh,events);refreshAfterChange()}catch(error){notify(error.message,true)}});actions.append(button)});
+  draftPanel.append(actions);main.append(draftPanel);
+  const evidencePanel=make("section",null,"panel");evidencePanel.append(make("h2","Policy evidence","section-heading"));const sources=analysis.sources||[];if(sources.length){evidencePanel.append(make("p",`${sources.length} source${sources.length===1?"":"s"} retrieved · evidence used for this analysis`,"panel-subtitle"));sources.forEach(source=>evidencePanel.append(renderEvidence(source)))}else evidencePanel.append(make("div","No sufficiently relevant policy evidence was found. The response should be reviewed or escalated rather than assuming a policy.","callout warn"));main.append(evidencePanel);
+  const riskPanel=make("section",null,"panel");riskPanel.append(make("h2","Risk assessment","section-heading"));if(risk.score!==undefined){const meter=make("div",null,"risk-meter"),number=make("div",`${risk.score}`,"risk-number"),track=make("div",null,"track"),fill=make("div",null,"fill");fill.style.width=`${Math.max(0,Math.min(100,risk.score))}%`;if(risk.score>=75)fill.style.background="#d96c61";else if(risk.score>=50)fill.style.background="#d3a14c";track.append(fill);meter.append(number,track,badge(risk.band||"Unknown"));riskPanel.append(meter,make("p","Operational signal, not a calibrated probability.","risk-caption"));(risk.reasons||[]).forEach(reason=>riskPanel.append(make("div",`+${reason.points} · ${reason.reason}`,"reason")))}else riskPanel.append(make("p","Risk score unavailable.","panel-subtitle"));side.append(riskPanel);
+  const compliancePanel=make("section",null,"panel");compliancePanel.append(make("h2","Response checks","section-heading"));if(compliance.passed===true)compliancePanel.append(make("div","No deterministic violations found.","callout"));else if(compliance.findings?.length){compliance.findings.forEach(issue=>compliancePanel.append(make("div",`${issue.severity}: ${issue.reason}`,"callout danger")))}else compliancePanel.append(make("div","No check results available.","callout"));side.append(compliancePanel);
+  const auditPanel=make("section",null,"panel"),auditHead=make("div",null,"panel-head");auditHead.append(make("h2","Review history","section-heading"),make("span",`${audit.length} events`,"evidence-meta"));auditPanel.append(auditHead);if(audit.length){const timeline=make("div",null,"timeline");audit.slice().reverse().forEach(event=>{const item=make("div",null,"event");item.append(make("strong",event.action.replaceAll("_"," ")),make("small",`${safeDate(event.created_at)}${event.reviewer_id?` · ${event.reviewer_id}`:""}`));if(event.comments)item.append(make("p",event.comments));if(event.previous_status!==event.new_status&&event.new_status)item.append(make("p",`${event.previous_status||"—"} → ${event.new_status}`));timeline.append(item)});auditPanel.append(timeline)}else auditPanel.append(make("p","No review history yet.","panel-subtitle"));side.append(auditPanel);
+  layout.append(main,side);host.append(layout);
+}
+async function loadTicketDetail(id){const [ticket,audit]=await Promise.all([call(`/api/tickets/${id}`),call(`/api/tickets/${id}/audit`)]);renderDetail(ticket,audit)}
+async function refreshAfterChange(){try{await Promise.all([loadDashboard(),state.screen==="tickets"?loadQueue():Promise.resolve()])}catch(error){notify(error.message,true)}}
+async function analyzeTicket(){
+  const query=$("ticket-query").value.trim();if(query.length<5){$("analyze-notice").textContent="Enter at least 5 characters.";return}
+  $("analyze").disabled=true;$("analyze").textContent="Analyzing…";$("analyze-notice").textContent="Classifying ticket and retrieving policy evidence…";
+  try{const ticket=await post("/api/tickets",{query});$("analyze-notice").textContent="Analysis complete. Opening ticket review…";state.ticketId=ticket.id;showScreen("detail");await loadTicketDetail(ticket.id);await refreshAfterChange();notify(`Ticket #${ticket.id} is ready for review.`)}catch(error){$("analyze-notice").textContent=error.message;notify(error.message,true)}finally{$("analyze").disabled=false;$("analyze").textContent="Analyze ticket"}
+}
+async function uploadPolicy(){
+  const file=$("file").files[0];if(!file){$("upload-notice").textContent="Choose a PDF or TXT policy first.";return}
+  const form=new FormData();form.append("file",file);$("upload").disabled=true;$("upload").textContent="Indexing…";$("upload-notice").textContent="Uploading and indexing policy…";
+  try{const doc=await call("/api/documents",{method:"POST",body:form});$("upload-notice").textContent=`Indexed ${doc.document} · ${doc.chunks} searchable chunks.`;$("file").value="";notify("Policy uploaded and indexed.");await loadDashboard()}catch(error){$("upload-notice").textContent=error.message;$("upload-notice").classList.add("error");notify(error.message,true)}finally{$("upload").disabled=false;$("upload").textContent="Upload"}
+}
+async function applyFilters(){state.page=1;state.filters={search:$("filter-search").value.trim(),status:$("filter-status").value,priority:$("filter-priority").value,category:$("filter-category").value};try{await loadQueue()}catch(error){notify(error.message,true)}}
+async function init(){
+  document.querySelectorAll(".nav [data-screen]").forEach(button=>button.addEventListener("click",async()=>{showScreen(button.dataset.screen);if(button.dataset.screen==="tickets")try{await loadQueue()}catch(error){notify(error.message,true)}}));
+  document.querySelectorAll("[data-go]").forEach(button=>button.addEventListener("click",async()=>{showScreen(button.dataset.go);try{await loadQueue()}catch(error){notify(error.message,true)}}));
+  $("new-ticket").addEventListener("click",navigateToComposer);$("queue-new-ticket").addEventListener("click",navigateToComposer);$("back-to-queue").addEventListener("click",async()=>{showScreen("tickets");try{await loadQueue()}catch(error){notify(error.message,true)}});
+  $("analyze").addEventListener("click",analyzeTicket);$("upload").addEventListener("click",uploadPolicy);$("apply-filters").addEventListener("click",applyFilters);$("filter-search").addEventListener("keydown",event=>{if(event.key==="Enter")applyFilters()});
+  $("prev-page").addEventListener("click",async()=>{if(state.page>1){state.page--;try{await loadQueue()}catch(error){notify(error.message,true)}}});$("next-page").addEventListener("click",async()=>{state.page++;try{await loadQueue()}catch(error){state.page--;notify(error.message,true)}});
+  try{await loadDashboard()}catch(error){$("health").textContent="Service unavailable";$("health-dot").classList.add("bad");notify(error.message,true)}
+}
+init();
 </script>
+</body>
+</html>
