@@ -4,7 +4,7 @@ import logging
 import math
 import os
 import time
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Annotated
 
@@ -12,7 +12,7 @@ from dotenv import load_dotenv
 from fastapi import FastAPI, File, HTTPException, Query, Request, UploadFile
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
-from sqlalchemy import func, text
+from sqlalchemy import func, or_, text
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
 load_dotenv()
@@ -334,15 +334,50 @@ def analytics():
         average_latency = session.query(func.avg(latency)).filter(latency.is_not(None)).scalar()
         review_outcomes = count(ReviewAction.action)
         sentiment = Ticket.analysis["classification"]["sentiment"].as_string()
-        escalation_date = func.date(Ticket.created_at)
-        escalation_trend = [
-            {"date": date, "count": total}
-            for date, total in session.query(escalation_date, func.count(Ticket.id))
-            .filter(Ticket.status == "escalated")
-            .group_by(escalation_date)
-            .order_by(escalation_date)
-            .all()
+        today = datetime.now(timezone.utc).date()
+        trend_start = today - timedelta(days=13)
+        event_date = func.date(Audit.created_at)
+        trend_events = session.query(event_date, Audit.action, Audit.new_status).filter(
+            Audit.created_at >= trend_start,
+            or_(
+                Audit.action.in_(("escalate", "resolve")),
+                Audit.new_status.in_(("escalated", "resolved")),
+            ),
+        ).all()
+        event_counts: dict[tuple[str, str], int] = {}
+        for date_value, action, new_status in trend_events:
+            event_date_value = str(date_value)
+            if action == "escalate" or new_status == "escalated":
+                key = (event_date_value, "escalated")
+                event_counts[key] = event_counts.get(key, 0) + 1
+            if action == "resolve" or new_status == "resolved":
+                key = (event_date_value, "resolved")
+                event_counts[key] = event_counts.get(key, 0) + 1
+        trend_dates = [(trend_start + timedelta(days=offset)).isoformat() for offset in range(14)]
+        resolution_trend = [
+            {"date": date_value, "count": event_counts.get((date_value, "resolved"), 0)}
+            for date_value in trend_dates
         ]
+        escalation_trend = [
+            {"date": date_value, "count": event_counts.get((date_value, "escalated"), 0)}
+            for date_value in trend_dates
+        ]
+        document_processing = count(PolicyDocument.processing_status)
+        active_documents = session.query(func.count(PolicyDocument.id)).filter(
+            PolicyDocument.status == "active",
+            PolicyDocument.processing_status == "completed",
+        ).scalar() or 0
+        searchable_chunks = session.query(func.count(Chunk.id)).outerjoin(
+            PolicyDocument, Chunk.policy_document_id == PolicyDocument.id
+        ).filter(
+            or_(
+                Chunk.policy_document_id.is_(None),
+                (
+                    (PolicyDocument.status == "active")
+                    & (PolicyDocument.processing_status == "completed")
+                ),
+            )
+        ).scalar() or 0
         result = {
             "total_tickets": sum(statuses.values()),
             "pending_reviews": statuses.get("open", 0) + statuses.get("escalated", 0),
@@ -358,6 +393,14 @@ def analytics():
             "review_outcomes": review_outcomes,
             "sentiment": count(sentiment),
             "escalation_trend": escalation_trend,
+            "resolution_trend": resolution_trend,
+            "document_processing": document_processing,
+            "retrieval_health": {
+                "ready": searchable_chunks > 0,
+                "active_documents": active_documents,
+                "searchable_chunks": searchable_chunks,
+                "failed_documents": document_processing.get("failed", 0),
+            },
         })
         return result
 

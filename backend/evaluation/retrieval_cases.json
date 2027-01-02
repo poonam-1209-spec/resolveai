@@ -1,0 +1,47 @@
+[
+  {
+    "id": "refund-duplicate-charge",
+    "query": "I was charged twice for my subscription. Which team reviews this?",
+    "relevant_documents": ["refund.txt"]
+  },
+  {
+    "id": "refund-processing-window",
+    "query": "After an approved duplicate-charge refund, how long does it take?",
+    "relevant_documents": ["refund.txt"]
+  },
+  {
+    "id": "subscription-cancel-access",
+    "query": "If I cancel my monthly subscription, when does access end?",
+    "relevant_documents": ["subscription.txt"]
+  },
+  {
+    "id": "subscription-renewal",
+    "query": "How often does the subscription renew?",
+    "relevant_documents": ["subscription.txt"]
+  },
+  {
+    "id": "delivery-estimate",
+    "query": "How many business days does standard delivery take?",
+    "relevant_documents": ["delivery.txt"]
+  },
+  {
+    "id": "delivery-missing-parcel",
+    "query": "When should I report a parcel that never arrived?",
+    "relevant_documents": ["delivery.txt"]
+  },
+  {
+    "id": "account-password-reset",
+    "query": "My account is locked. What is required before a password reset?",
+    "relevant_documents": ["account_access.txt"]
+  },
+  {
+    "id": "unknown-unused-item-return",
+    "query": "I purchased an unused item yesterday. Can I return it and get a refund?",
+    "relevant_documents": []
+  },
+  {
+    "id": "unknown-damaged-product-replacement",
+    "query": "My device arrived damaged. Am I entitled to a replacement?",
+    "relevant_documents": []
+  }
+]

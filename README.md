@@ -37,11 +37,17 @@ Tests: `.venv\Scripts\python -m pytest`
 ## Ticket intelligence and policy retrieval
 - Retrieval combines persisted SentenceTransformer/FAISS semantic scores with keyword overlap. The FAISS index is rebuilt from active SQL chunks when searched, so SQLite remains the durable source of truth.
 - Set `RAG_TOP_K` to configure the default number of retrieved chunks (1–20).
+- Set `RAG_MIN_RELEVANCE_SCORE` (0–1, default `0.35`) to filter low-scoring hybrid results. Evaluate changes against the labeled dataset before tuning this threshold; the included dataset is small.
 - PDF page numbers are retained with their chunks; TXT sources have no page number.
 - Ticket analysis includes rule-based fallback classification, sentiment/urgency indicators, privacy-safe entity types, explicit unavailable confidence when the provider supplies no calibrated score, deterministic compliance findings, and an explainable 0–100 operational risk score.
 - `RISK_ESCALATION_THRESHOLD` configures the risk score that adds a human-escalation reason (0–100).
 - Deterministic compliance checks flag unverified completed actions, credential requests, and direct refund-policy contradictions. They substitute a safer draft and escalate; they are not a guarantee of complete legal or policy compliance.
 - The HTML/JavaScript frontend has three connected screens: a dashboard with live workload metrics and policy status, a searchable/filterable ticket queue, and a ticket detail view with editable metadata, evidence, risk/compliance checks, review actions, and audit history. It is not a React application.
+- Dashboard category/priority counts and 14-day resolution/escalation trends come from ticket and audit rows. Retrieval readiness and document-processing status are calculated from stored policy/chunk records; the dashboard refreshes every 30 seconds.
+
+## Retrieval evaluation
+- Run `cd backend` then `.venv\Scripts\python evaluate.py` to evaluate the labeled cases in `backend/evaluation/retrieval_cases.json`. The harness ingests the checked-in sample policies into a temporary SQLite database, measures standard Precision@3 (relevant returned results divided by 3), macro and micro precision among returned results, result fill rate, document-level Recall@3, no-evidence false positives, in-process API latency, and an automated unsupported-answer safety proxy. It prints per-case retrieved sources and scores; the temporary database is removed at exit.
+- Evaluation defaults to the configured embedding mode (SentenceTransformers by default); use `EVAL_EMBEDDINGS=hash` for a fast offline smoke evaluation. The dataset is intentionally small and hand-labeled against fictional sample policies; these numbers are diagnostic, not a production-quality benchmark. The unsupported-answer rate only measures safe handling of labeled no-evidence cases and is not a human factuality evaluation.
 
 ## Limitations
 - No authentication: run locally only, with fictional data.
@@ -52,4 +58,4 @@ Tests: `.venv\Scripts\python -m pytest`
 - Without a Groq key, classification is keyword rules and drafts are labelled templates.
 
 ## Not yet built
-React/Vite frontend, advanced time-series analytics, evaluation dataset, Docker deployment, LICENSE, screenshots, and calibrated classification confidence.
+React/Vite frontend, advanced comparative time-series analytics, Docker deployment, LICENSE, screenshots, and calibrated classification confidence.

@@ -335,6 +335,35 @@ def test_policy_deactivation_and_health():
     assert client.get("/health").json()["database"] == "ok"
     assert client.get("/api/health").json()["status"] == "ok"
 
+def test_analytics_reports_real_document_health_breakdowns_and_review_trends():
+    from datetime import datetime, timezone
+
+    ticket = client.post(
+        "/api/tickets",
+        json={"query": "Please cancel my monthly subscription plan"},
+    ).json()
+    ticket_id = ticket["id"]
+    assert client.post(f"/api/tickets/{ticket_id}/review", json={"decision": "escalate"}).status_code == 200
+    assert client.post(f"/api/tickets/{ticket_id}/review", json={"decision": "resolve"}).status_code == 200
+    upload = client.post(
+        "/api/documents",
+        files={"file": ("analytics-policy.txt", b"Subscription cancellation policy retains access through the paid period.")},
+    )
+    assert upload.status_code == 201
+
+    analytics = client.get("/api/analytics").json()
+    today = datetime.now(timezone.utc).date().isoformat()
+    assert analytics["category"][ticket["category"]] >= 1
+    assert analytics["priority"][ticket["priority"]] >= 1
+    assert analytics["document_processing"]["completed"] >= 1
+    assert analytics["retrieval_health"]["ready"] is True
+    assert analytics["retrieval_health"]["active_documents"] >= 1
+    assert analytics["retrieval_health"]["searchable_chunks"] >= 1
+    assert len(analytics["resolution_trend"]) == 14
+    assert len(analytics["escalation_trend"]) == 14
+    assert next(item["count"] for item in analytics["resolution_trend"] if item["date"] == today) >= 1
+    assert next(item["count"] for item in analytics["escalation_trend"] if item["date"] == today) >= 1
+
 def test_ticket_intelligence_has_no_fabricated_confidence_and_scores_risk():
     ticket = client.post(
         "/api/tickets",

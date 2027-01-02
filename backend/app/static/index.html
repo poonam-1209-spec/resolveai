@@ -49,14 +49,30 @@
               <div id="status-bars" class="status-bars"></div>
             </section>
             <section class="panel kb-card">
+              <div class="panel-head"><div><h2 class="panel-title">Categories</h2><p class="panel-subtitle">Tickets grouped by support topic</p></div></div>
+              <div id="category-bars" class="status-bars"></div>
+            </section>
+            <section class="panel kb-card">
+              <div class="panel-head"><div><h2 class="panel-title">Priority mix</h2><p class="panel-subtitle">Tickets by operational priority</p></div></div>
+              <div id="priority-bars" class="status-bars"></div>
+            </section>
+            <section class="panel kb-card">
               <div class="panel-head"><div><h2 class="panel-title">Policy knowledge base</h2><p class="panel-subtitle">Ground responses in your policy documents</p></div></div>
               <div id="kb-summary" class="kb-status"></div>
+              <p id="retrieval-health" class="panel-subtitle"></p>
               <div id="documents" class="doc-list"></div>
               <div class="upload-row"><input type="file" id="file" accept=".txt,.pdf" aria-label="Choose a PDF or TXT policy"><button class="btn btn-secondary btn-sm" id="upload">Upload</button></div>
               <p id="upload-notice" class="notice" role="status" aria-live="polite"></p>
             </section>
           </div>
         </div>
+        <section class="panel" style="margin-top:16px">
+          <div class="panel-head"><div><h2 class="panel-title">Resolution &amp; escalation activity</h2><p class="panel-subtitle">Recorded human review events · trailing 14 days</p></div></div>
+          <div class="grid dashboard-grid">
+            <div><h3 class="panel-subtitle">Resolved</h3><div id="resolution-trend" class="status-bars"></div></div>
+            <div><h3 class="panel-subtitle">Escalated</h3><div id="escalation-trend" class="status-bars"></div></div>
+          </div>
+        </section>
         <section class="panel" id="composer" style="margin-top:16px">
           <div class="panel-head"><div><h2 class="panel-title">Analyze a customer ticket</h2><p class="panel-subtitle">Classify, find relevant policy evidence, and prepare a draft for human review.</p></div></div>
           <textarea id="ticket-query" class="draft" rows="3" aria-label="Customer ticket text" placeholder="Paste or type the customer's message…">I was charged twice for my subscription, but I haven't received my refund.</textarea>
@@ -123,6 +139,16 @@ function renderStatusBars(statuses){
   const host=$("status-bars");host.replaceChildren();const entries=[["Open",statuses.open||0,"open"],["Escalated",statuses.escalated||0,"escalated"],["Approved",statuses.approved||0,"approved"],["Resolved",statuses.resolved||0,"resolved"]],max=Math.max(1,...entries.map(item=>item[1]));
   entries.forEach(([label,count,key])=>{const row=make("div",null,"status-line"),bar=make("div",null,"track"),fill=make("div",null,`fill ${key}`);fill.style.width=`${count?Math.max(5,count/max*100):0}%`;bar.append(fill);row.append(make("span",label,"name"),bar,make("span",count,"status-count"));host.append(row)});
 }
+function renderCountBars(id,counts,emptyText){
+  const host=$(id),entries=Object.entries(counts||{}).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));host.replaceChildren();
+  if(!entries.length){host.append(make("div",emptyText,"empty"));return}
+  const max=Math.max(1,...entries.map(([,count])=>count));
+  entries.forEach(([label,count])=>{const row=make("div",null,"status-line"),bar=make("div",null,"track"),fill=make("div",null,"fill");fill.style.width=`${count?Math.max(5,count/max*100):0}%`;bar.append(fill);row.append(make("span",label,"name"),bar,make("span",count,"status-count"));host.append(row)});
+}
+function renderTrend(id,points,color){
+  const host=$(id);host.replaceChildren();const max=Math.max(1,...points.map(point=>point.count));
+  points.forEach(point=>{const row=make("div",null,"status-line"),bar=make("div",null,"track"),fill=make("div",null,`fill ${color}`);fill.style.width=`${point.count?Math.max(5,point.count/max*100):0}%`;bar.append(fill);const date=new Date(`${point.date}T00:00:00`);row.append(make("span",date.toLocaleDateString(undefined,{month:"short",day:"numeric"}),"name"),bar,make("span",point.count,"status-count"));host.append(row)});
+}
 async function loadDashboard(){
   const [health,analytics,documents,tickets]=await Promise.all([call("/api/health"),call("/api/analytics"),call("/api/documents"),call("/api/tickets?page=1&page_size=5")]);
   state.analytics=analytics;
@@ -137,6 +163,10 @@ async function loadDashboard(){
     renderStat("Resolved",status.resolved||0,analytics.average_processing_time_ms==null?"Analysis time not measured":`Avg. analysis ${analytics.average_processing_time_ms} ms`,"✓")
   );
   renderStatusBars(status);
+  renderCountBars("category-bars",analytics.category,"No ticket categories yet.");
+  renderCountBars("priority-bars",analytics.priority,"No priority data yet.");
+  renderTrend("resolution-trend",analytics.resolution_trend||[],"resolved");
+  renderTrend("escalation-trend",analytics.escalation_trend||[],"escalated");
   const recent=$("recent-tickets");recent.replaceChildren();
   const items=tickets.items||[];
   if(items.length)items.forEach(ticket=>recent.append(renderRecent(ticket)));
@@ -144,6 +174,7 @@ async function loadDashboard(){
   const active=documents.filter(document=>document.status==="active"&&document.processing_status==="completed"),failed=documents.filter(document=>document.processing_status==="failed");
   const kb=$("kb-summary");kb.replaceChildren(make("div",active.length?"▧":"＋","kb-icon"));
   const kbText=make("div");kbText.append(make("strong",active.length?`${active.length} active policy document${active.length===1?"":"s"}`:failed.length?"No searchable policies yet":"Knowledge base is empty"),make("span",active.length?`${active.reduce((sum,item)=>sum+item.chunks,0)} searchable chunks · uploads are indexed for retrieval`:failed.length?`${failed.length} document${failed.length===1?"":"s"} need attention`:"Upload a TXT or PDF to ground ticket responses."));kb.append(kbText);
+  const retrieval=analytics.retrieval_health||{};$("retrieval-health").textContent=`Retrieval ${retrieval.ready?"ready":"not ready"} · ${retrieval.searchable_chunks||0} indexed chunks · ${retrieval.failed_documents||0} processing failures`;
   const docList=$("documents");docList.replaceChildren();
   active.slice(0,4).forEach(document=>{const item=make("div",null,"doc-item");item.append(make("span",`${document.title} · v${document.version}`),make("span",`${document.chunks} chunks`));docList.append(item)});
   failed.slice(0,2).forEach(document=>{const item=make("div",null,"doc-item");item.append(make("span",`${document.document} · ${document.processing_error||"Processing failed"}`),badge("failed"));docList.append(item)});
@@ -209,6 +240,7 @@ async function init(){
   $("analyze").addEventListener("click",analyzeTicket);$("upload").addEventListener("click",uploadPolicy);$("apply-filters").addEventListener("click",applyFilters);$("filter-search").addEventListener("keydown",event=>{if(event.key==="Enter")applyFilters()});
   $("prev-page").addEventListener("click",async()=>{if(state.page>1){state.page--;try{await loadQueue()}catch(error){notify(error.message,true)}}});$("next-page").addEventListener("click",async()=>{state.page++;try{await loadQueue()}catch(error){state.page--;notify(error.message,true)}});
   try{await loadDashboard()}catch(error){$("health").textContent="Service unavailable";$("health-dot").classList.add("bad");notify(error.message,true)}
+  window.setInterval(()=>{loadDashboard().catch(error=>notify(error.message,true));if(state.screen==="tickets")loadQueue().catch(error=>notify(error.message,true))},30000);
 }
 init();
 </script>

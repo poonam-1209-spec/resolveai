@@ -19,6 +19,9 @@ MODE = os.getenv("EMBEDDINGS", "huggingface")  # "hash" = offline keyword demo m
 THRESHOLD = 0.15 if MODE == "hash" else 0.50  # semantic-only matches need stronger evidence
 STOP = set("a an and are be can for from have how i in is it my of on or the to was we what with you your".split())
 DEFAULT_TOP_K = max(1, min(20, int(os.getenv("RAG_TOP_K", "3"))))
+MIN_RELEVANCE_SCORE = float(os.getenv("RAG_MIN_RELEVANCE_SCORE", "0.35"))
+if not 0 <= MIN_RELEVANCE_SCORE <= 1:
+    raise ValueError("RAG_MIN_RELEVANCE_SCORE must be between 0 and 1")
 TOKEN_PATTERN = re.compile(r"[a-z0-9]+", re.I)
 
 @lru_cache
@@ -201,6 +204,8 @@ def search(
         if semantic < THRESHOLD and lexical < 0.20:
             continue
         relevance = 0.75 * max(0.0, semantic) + 0.25 * lexical
+        if relevance < MIN_RELEVANCE_SCORE:
+            continue
         method = "hybrid" if semantic >= THRESHOLD and lexical > 0 else (
             "semantic" if semantic >= THRESHOLD else "keyword"
         )
